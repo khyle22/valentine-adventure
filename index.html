@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Valentine Adventure 💌</title>
+<style>
+  * {
+    box-sizing: border-box;
+    touch-action: manipulation;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    font-family: Arial, sans-serif;
+    overflow: hidden;
+  }
+
+  body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(135deg, #ff758c, #ff7eb3);
+  }
+
+  /* ================= GAME CONTAINER ================= */
+  #gameContainer {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    max-width: 900px;
+    overflow: hidden;
+    text-align: center;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+
+  /* ================= STORY CARD ================= */
+  #storyCard {
+    position: absolute;
+    left: 50%;
+    bottom: 45%;
+    transform: translateX(-50%);
+
+    width: calc(100% - 32px);
+    max-width: 420px;
+
+    padding: 20px;
+    border-radius: 20px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+
+    background: rgba(30, 30, 30, 0.55);
+    backdrop-filter: blur(6px);
+
+    color: white;
+  }
+
+  #storyText {
+    font-size: 17px;
+    line-height: 1.5;
+  }
+
+  /* ================= CHOICES ================= */
+  .choiceBtn {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 14px;
+    margin-bottom: 10px;
+
+    background: linear-gradient(135deg, #ff6a88, #ff99ac);
+    color: white;
+    font-size: 16px;
+    font-weight: 600;
+
+    cursor: pointer;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+  }
+
+  .choiceBtn.yes {
+    animation: pulse 1.2s infinite;
+  }
+
+  .choiceBtn:active {
+    transform: scale(0.97);
+    opacity: 0.9;
+  }
+
+  /* ================= MOVING ELEMENTS ================= */
+  .moving-element {
+    position: absolute;
+    font-size: 28px;
+    user-select: none;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  @keyframes floatUp {
+    0% {
+      transform: translateY(100vh) rotate(0deg);
+      opacity: 0;
+    }
+    50% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(-20px) rotate(360deg);
+      opacity: 0;
+    }
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+  }
+
+  @keyframes shimmer {
+    0% {
+      opacity: 0;
+      transform: scale(0.5);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(0.5);
+    }
+  }
+
+  .heart {
+    animation: floatUp 6s linear infinite;
+  }
+
+  .sparkle {
+    animation: shimmer 3s linear infinite;
+  }
+
+  /* ================= CATCH GAME SPRITE ================= */
+  .catch-heart {
+    position: absolute;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.15s ease;
+  }
+
+  .catch-heart:active {
+    transform: scale(0.9);
+  }
+
+  /* ================= MAZE ================= */
+  #maze {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.4);
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  #mazeCanvas {
+    border: 2px solid #fff;
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  #maze button {
+    padding: 12px 18px;
+    border: none;
+    border-radius: 12px;
+    background: #ff5e78;
+    color: white;
+    font-size: 16px;
+    cursor: pointer;
+  }
+
+  /* ================= ENDING ================= */
+  #ending {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.75);
+
+    display: none;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+
+    padding: 24px;
+    color: white;
+    text-align: center;
+  }
+
+  #ending p {
+    margin-bottom: 20px;
+    font-size: 18px;
+    line-height: 1.5;
+  }
+
+  #ending button {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #ff6a88, #ff99ac);
+    color: white;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  #mazeControls {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 10px;
+  }
+
+  #mazeControls button {
+    width: 50px;
+    height: 50px;
+    font-size: 24px;
+    border-radius: 10px;
+    border: none;
+    background: #ff6a88;
+    color: white;
+  }
+
+</style>
+
+</head>
+<body>
+<div id="gameContainer">
+  <div id="storyCard">
+    <div id="storyText"></div>
+    <div id="choices"></div>
+  </div>
+
+  <!-- Maze -->
+  <div id="maze" style="display:none;">
+    <canvas id="mazeCanvas"></canvas>
+
+    <div id="mazeControls">
+      <button data-dir="up">⬆️</button>
+      <button data-dir="left">⬅️</button>
+      <button data-dir="down">⬇️</button>
+      <button data-dir="right">➡️</button>
+    </div>
+
+  </div>
+
+
+  <!-- Ending Overlay -->
+  <div id="ending">
+    <p id="endingText"></p>
+    <button onclick="location.reload()">Play Again</button>
+  </div>
+</div>
+
+<script>
+/* ================== Story + Scenes ================== */
+const scenes = [
+    {
+    id: "intro",
+    type: "story",
+    text: "Its time to go to bed, but Winter, Summer, and Spring are still wandering around the farm.",
+    background: "url('./assets/backgrounds/intro.png') center / cover no-repeat",
+    movingElements: [{ type: "heart", count: 5 }, { type: "sparkle", count: 3 }],
+    choices: [
+        { text: "Look Around the Farm", next: "summerFound" },
+        { text: "Wait for a while", next: "sceneWait" }
+    ]
+    },
+    {
+        id:"catchSummer",
+        type:"minigame",
+        minigame:"catch",
+        sprite:"./assets/sprites/summer.png",
+        target:9,
+        next:"summerCatched"
+    },
+    {
+        id:"catchWinter",
+        type:"minigame",
+        minigame:"catch",
+        sprite:"./assets/sprites/winter.png",
+        target:9,
+        next:"winterCatched"
+    },
+    {
+        id:"maze",
+        type:"minigame",
+        minigame:"maze",
+        next:"finalEnding"
+    },
+    {
+        id:"finalEnding",
+        type:"story",
+        text:"Will you be my valentine?",
+        background:"linear-gradient(135deg, #ff9a9e, #fad0c4)",
+        choices: [
+        { text: "Yes", next: "valentineYes" },
+        { text: "No", next: "valentineNo" }
+        ]
+    },
+    {
+        id:"valentineYes",
+        type:"story",
+        text:"💌 Yay! Will Message soon for the date's details! I love you!",
+        background:"linear-gradient(135deg, #ff9a9e, #fad0c4)",
+        ending:true
+    },
+    {
+        id:"valentineNo",
+        type:"story",
+        text:"HMP",
+        background:"linear-gradient(135deg, #ff9a9e, #fad0c4)",
+        choices: [
+        { text: "Yes", next: "valentineYes" },
+        { text: "No", next: "valentineNo" }
+        ]
+    },
+    {
+        id:"sceneWait",
+        type:"story",
+        text:"You waited for a few minutes, but only spring came inside.",
+        background: "url('./assets/backgrounds/intro.png') center / cover no-repeat",
+        choices:[{text:"Look Around the Farm", next:"summerFound"}]
+    }, 
+    {
+        id:"summerFound",
+        type:"story",
+        text:"You found both of them, but Winter ran away, while Summer is smelling the wood.",
+        background: "url('./assets/backgrounds/find-summer.png') center / cover no-repeat",
+        choices:[{text:"Catch Summer", next:"catchSummer"}]
+    },
+    {
+        id:"summerCatched",
+        type:"story",
+        text:"You catched summer, and she seems happy to see you! You hear chickens clucking nearby.",
+        background: "url('./assets/backgrounds/catch-summer.png') center / cover no-repeat",
+        choices:[{text:"Inspect the area", next:"winterFound"}]
+    },
+    {
+        id:"winterFound",
+        type:"story",
+        text:"You found Winter chasing the chickens! Catch her before she eats one of them.",
+        background: "url('./assets/backgrounds/find-winter.png') center / cover no-repeat",
+        choices:[{text:"Catch Winter", next:"catchWinter"}]
+    },
+    {
+        id:"winterCatched",
+        type:"story",
+        text:"You catched winter, with a chick on her mouth! You removed it before it became her snack.",
+        background: "url('./assets/backgrounds/catch-winter.png') center / cover no-repeat",
+        choices:[{text:"Go Home", next:"startMaze"}]
+    },
+    {
+        id:"startMaze",
+        type:"story",
+        text:"On your way home, you got lost in a maze of hedges. Find your way out!",
+        background:"url('./assets/backgrounds/start-maze.png') center / cover no-repeat",
+        choices:[{text:"Navigate through the maze", next:"maze"}]
+    },
+];
+
+const FIXED_MAZE = [
+  [0,1,0,0,0,1,0,0,0,0],
+  [0,1,0,1,0,1,0,1,1,0],
+  [0,0,0,1,0,0,0,0,1,0],
+  [1,1,0,1,1,1,1,0,1,0],
+  [0,0,0,0,0,0,1,0,0,0],
+  [0,1,1,1,1,0,1,1,1,0],
+  [0,0,0,0,1,0,0,0,0,0],
+  [1,1,1,0,1,1,1,1,1,0],
+  [0,0,0,0,0,0,0,0,1,0],
+  [0,1,1,1,1,1,1,0,0,0],
+];
+
+let currentSceneIndex = 0;
+
+/* ================== Render Scene ================== */
+function renderScene(){
+  const scene = scenes[currentSceneIndex];
+  const storyCard = document.getElementById("storyCard");
+  const storyText = document.getElementById("storyText");
+  const choicesDiv = document.getElementById("choices");
+
+  // Hide Maze & Ending
+  document.getElementById("maze").style.display="none";
+  document.getElementById("ending").style.display="none";
+
+  if(scene.type==="story"){
+
+    if(scene.ending){
+      showEnding(scene.text);
+      return;
+    }
+
+    storyCard.style.display="flex";
+    storyText.innerText=scene.text;
+    const container = document.getElementById("gameContainer");
+    container.style.background = scene.background;
+    container.style.backgroundSize = "cover";
+    container.style.backgroundPosition = "center";
+    container.style.backgroundRepeat = "no-repeat";
+
+
+    // Remove old moving elements
+    document.querySelectorAll(".moving-element").forEach(el=>el.remove());
+    // Spawn moving elements
+    scene.movingElements?.forEach(elData=>{
+      for(let i=0;i<elData.count;i++){
+        const el = document.createElement("div");
+        el.className="moving-element "+elData.type;
+        el.innerText=elData.type==="heart"?"💖":"✨";
+        el.style.left=Math.random()*window.innerWidth+"px";
+        el.style.top=Math.random()*window.innerHeight+"px";
+        document.getElementById("gameContainer").appendChild(el);
+        setTimeout(()=>el.remove(),10000);
+      }
+    });
+
+    // Render choices
+    choicesDiv.innerHTML="";
+    scene.choices?.forEach(choice => {
+      const btn = document.createElement("button");
+      btn.className = "choiceBtn";
+      btn.innerText = choice.text;
+
+      if (scene.id === "valentineNo") {
+        choicesDiv.querySelectorAll("button").forEach(btn => {
+          if (btn.innerText.toLowerCase() === "no") {
+            btn.style.left = "0";
+            btn.style.top = "0";
+          }
+        });
+      }
+
+      // If this is the valentineNo scene and button is "No"
+      if (scene.id === "valentineNo" && choice.text.toLowerCase() === "no") {
+        btn.style.position = "absolute";
+        btn.addEventListener("mouseenter", () => {
+          const container = document.getElementById("gameContainer");
+          btn.style.left = Math.random() * (container.clientWidth - btn.offsetWidth) + "px";
+          btn.style.top = Math.random() * (container.clientHeight - btn.offsetHeight) + "px";
+        });
+      } else {
+        btn.onclick = () => nextScene(choice.next);
+      }
+
+      choicesDiv.appendChild(btn);
+    });
+
+  } else if(scene.type==="minigame"){
+    storyCard.style.display="none";
+    if(scene.minigame==="catch") startCatchGame(scene);
+    if(scene.minigame==="maze") startMaze(scene); 
+  }
+}
+
+/* ================== Next Scene ================== */
+function nextScene(nextId){
+  currentSceneIndex=scenes.findIndex(s=>s.id===nextId);
+  renderScene();
+}
+
+function startCatchGame(scene){
+  const container = document.getElementById("gameContainer");
+  container.style.background = scene.background;
+  container.style.backgroundSize = "cover";
+  container.style.backgroundPosition = "center";
+  container.style.backgroundRepeat = "no-repeat";
+
+  const sprite = document.createElement("img");
+  sprite.src = scene.sprite;
+  sprite.className = "catch-heart";
+  sprite.style.width = "80px";
+  sprite.style.height = "80px";
+  sprite.style.position = "absolute";
+  sprite.style.cursor = "pointer";
+  sprite.style.userSelect = "none";
+
+  container.appendChild(sprite);
+
+  let score = 0;
+  const target = scene.target || 5;
+
+  function moveSprite(){
+    sprite.style.left =
+      Math.random() * (container.clientWidth - 90) + "px";
+    sprite.style.top =
+      Math.random() * (container.clientHeight - 120) + "px";
+  }
+
+  moveSprite();
+
+  sprite.addEventListener("pointerdown", () => {
+    score++;
+    if(score >= target){
+      sprite.remove();
+      nextScene(scene.next);
+    } else {
+      moveSprite();
+    }
+  });
+}
+
+
+/* ================== Maze Mini-Game ================== */
+let mazeCanvas, ctx;
+let player, goal;
+let maze, cellSize;
+let rows, cols;
+
+function startMaze(scene) {
+
+  const mazeDiv = document.getElementById("maze");
+  mazeDiv.style.display = "flex";
+
+  mazeCanvas = document.getElementById("mazeCanvas"); // get element first
+  ctx = mazeCanvas.getContext("2d");
+
+  maze = FIXED_MAZE;
+  rows = maze.length;
+  cols = maze[0].length;
+
+  mazeCanvas.width = Math.min(window.innerWidth * 0.9, 400);
+  mazeCanvas.height = mazeCanvas.width;
+  cellSize = mazeCanvas.width / cols;
+
+  // Player
+  player = { x: 0, y: 0, img: new Image() };
+  player.img.src = "./assets/maze/player.png";
+
+  // Goal
+  goal = { x: cols - 1, y: rows - 1, img: new Image() };
+  goal.img.src = "./assets/maze/goal.png";
+
+  // Wait for both images to load
+  let loaded = 0;
+  function onLoad() {
+    loaded++;
+    if (loaded === 2) {
+      drawMaze();
+      document.onkeydown = handleMazeInput; // enable keys only now
+    }
+  }
+  player.img.onload = onLoad;
+  goal.img.onload = onLoad;
+
+  document.onkeydown = handleMazeInput;
+
+  document.querySelectorAll("#mazeControls button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const dir = btn.dataset.dir;
+      let e = { key: "" };
+      if(dir === "up") e.key = "ArrowUp";
+      if(dir === "down") e.key = "ArrowDown";
+      if(dir === "left") e.key = "ArrowLeft";
+      if(dir === "right") e.key = "ArrowRight";
+      handleMazeInput(e);
+    });
+  });
+
+}
+
+
+function handleMazeInput(e) {
+  let nx = player.x;
+  let ny = player.y;
+
+  if (e.key === "ArrowUp") ny--;
+  if (e.key === "ArrowDown") ny++;
+  if (e.key === "ArrowLeft") nx--;
+  if (e.key === "ArrowRight") nx++;
+
+  if (
+    nx >= 0 &&
+    nx < cols &&
+    ny >= 0 &&
+    ny < rows &&
+    maze[ny][nx] === 0
+  ) {
+    player.x = nx;
+    player.y = ny;
+    drawMaze();
+    checkMazeEnd();
+  }
+}
+
+function drawMaze() {
+  ctx.clearRect(0, 0, mazeCanvas.width, mazeCanvas.height);
+
+  // Draw maze
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      ctx.fillStyle = maze[r][c] === 1
+        ? "#ffffff"
+        : "rgba(255,255,255,0.1)";
+      ctx.fillRect(c * cellSize, r * cellSize, cellSize, cellSize);
+    }
+  }
+
+  const spriteSize = cellSize * 0.8;
+
+  // Draw goal
+  ctx.drawImage(
+    goal.img,
+    goal.x * cellSize + (cellSize - spriteSize)/2,
+    goal.y * cellSize + (cellSize - spriteSize)/2,
+    spriteSize,
+    spriteSize
+  );
+
+  // Draw player
+  ctx.drawImage(
+    player.img,
+    player.x * cellSize + (cellSize - spriteSize)/2,
+    player.y * cellSize + (cellSize - spriteSize)/2,
+    spriteSize,
+    spriteSize
+  );
+}
+
+
+function checkMazeEnd() {
+  if (player.x === goal.x && player.y === goal.y) {
+    document.onkeydown = null;
+    document.getElementById("maze").style.display = "none";
+    nextScene("finalEnding");
+  }
+}
+
+
+
+/* ================== Ending ================== */
+function showEnding(text){
+  const ending=document.getElementById("ending");
+  document.getElementById("endingText").innerText=text;
+  ending.style.display="flex";
+}
+
+/* ================== Start Game ================== */
+renderScene();
+</script>
+</body>
+</html>
